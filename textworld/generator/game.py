@@ -741,7 +741,7 @@ class ActionDependencyTree(DependencyTree):
             # Use 'sort' to try leaves that doesn't affect the others first.
             leaves = sorted(tree.leaves_elements)
             candidates = [leaf for leaf in leaves if leaf.action != last_reverse_action or not changed] or leaves
-            # Finish a root when possible so competing quests cannot repeatedly undo each other.
+            # Prefer finishing a root to avoid cycles between competing quests.
             finishing_actions = {root.children[0].element.value for root in tree.roots
                                  if len(root.children) == 1 and not root.children[0].children}
             leaf = next((leaf for leaf in candidates if leaf.action in finishing_actions), candidates[0])
