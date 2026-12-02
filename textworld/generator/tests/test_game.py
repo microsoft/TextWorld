@@ -4,6 +4,7 @@
 
 import unittest
 import textwrap
+from itertools import islice
 from typing import Iterable
 
 import numpy as np
@@ -27,7 +28,7 @@ from textworld.generator.game import UnderspecifiedEventError, UnderspecifiedQue
 from textworld.generator.game import ActionDependencyTree, ActionDependencyTreeElement
 from textworld.generator.inform7 import Inform7Game
 
-from textworld.logic import GameLogic
+from textworld.logic import GameLogic, State
 
 
 def _find_action(command: str, actions: Iterable[Action], inform7: Inform7Game) -> None:
@@ -1090,6 +1091,29 @@ class TestActionDependencyTree(unittest.TestCase):
     def test_flatten(self):
         actions = list(a.name for a in self.tree.flatten())
         assert actions == ['take', 'insert', 'take', 'insert', 'close/c', 'lock/c', 'win'], actions
+
+    def test_flatten_finishes_competing_quests(self):
+        trees = []
+        for i in [1, 2]:
+            tree = ActionDependencyTree(element_type=ActionDependencyTreeElement)
+            tree.push(Action.parse(f"trigger :: $at(P, r) & $at(o{i}: o, r) -> win{i}(o{i}: o)"))
+            tree.push(Action.parse(f"drop :: $at(P, r) & in(o{i}: o, I) -> at(o{i}: o, r)"))
+            trees.append(tree)
+
+        tree = ActionDependencyTree(element_type=ActionDependencyTreeElement)
+        tree.push(Action.parse("trigger :: $in(o1: o, c) & $in(o2: o, c) & $closed(c) -> win(o1: o, o2: o, c)"))
+        tree.push(Action.parse("close/c :: $at(P, r) & $at(c, r) & open(c) -> closed(c)"))
+        for i in [2, 1]:
+            tree.push(Action.parse(f"insert :: $at(P, r) & $at(c, r) & $open(c) & in(o{i}: o, I) -> in(o{i}: o, c)"))
+        trees.append(tree)
+
+        tree = ActionDependencyTree(element_type=ActionDependencyTreeElement, trees=trees)
+        facts = {fact for leaf in tree.leaves_values for fact in leaf.preconditions}
+        state = State(KnowledgeBase.default().logic, facts)
+        actions = list(islice(tree.flatten(), 21))
+        assert len(actions) < 21
+        assert sum(action.name == "trigger" for action in actions) == 3
+        assert all(state.apply(action) for action in actions)
 
     def test_str(self):
         expected = textwrap.dedent("""\
