@@ -469,6 +469,21 @@ class TestStateTracking(unittest.TestCase):
             assert "examine chest" in game_state.admissible_commands
             assert "examine carrot" not in game_state.admissible_commands
 
+    def test_last_action(self):
+        env = StateTracking(JerichoEnv(EnvInfos(last_action=True)))
+        env.load(self.gamefile_z8)
+        env.reset()
+        game_state, _, _ = env.step("go east")
+        assert game_state.last_action is not None
+        # Commands that don't change the game state must not report the previous action.
+        game_state, _, _ = env.step("xyzzy")  # Not a verb.
+        assert game_state.last_action is None
+        assert game_state._last_action is None
+        game_state, _, _ = env.step("open chest")  # Already open.
+        assert game_state.last_action is None
+        assert game_state._last_action is None
+        env.close()
+
     def test_missing_game_infos_file(self):
         with make_temp_directory() as tmpdir:
             for ext, env_class in [(".z8", JerichoEnv)]:
