@@ -306,6 +306,7 @@ class StateTracking(textworld.core.Wrapper):
             print("[DEBUG] Detected Inform7 events:\n{}\n".format(i7_events))
 
         self._previous_winning_policy = self._current_winning_policy
+        self._last_action = None
         for i7_event in i7_events:
             valid_actions = self._game_progression.valid_actions
             self._last_action = self._inform7.detect_action(i7_event, valid_actions)

@@ -9,6 +9,7 @@ import textworld
 
 from textworld.utils import make_temp_directory
 
+from textworld.generator.game import Event, Quest
 from textworld.generator.maker import GameMaker
 from textworld.generator.maker import ExitAlreadyUsedError
 from textworld.generator.maker import FailedConstraintsError
@@ -178,6 +179,26 @@ def test_record_quest_from_commands(play_the_game=False):
         else:
             agent = textworld.agents.WalkthroughAgent(commands)
             textworld.play(game_file, agent=agent, silent=True)
+
+
+def test_set_walkthrough_with_commands_doing_nothing():
+    M = GameMaker()
+    R1 = M.new_room("bedroom")
+    M.set_player(R1)
+
+    ball = M.new(type='o', name='ball')
+    R1.add(ball)
+
+    chest = M.new(type='c', name='chest')
+    chest.add_property("open")
+    R1.add(chest)
+
+    M.quests = [Quest(win_events=[Event(conditions=[M.new_fact("in", ball, chest)])])]
+    # "open chest" does nothing since the chest is already open.
+    M.set_walkthrough(["take ball", "open chest", "insert ball into chest"])
+
+    game = M.build()
+    assert len(game.quests[0].win_events[0].actions) == 2
 
 
 def test_manually_defined_objective():

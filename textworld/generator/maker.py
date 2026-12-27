@@ -738,7 +738,8 @@ class GameMaker:
                 events_triggered = [ep.triggered for ep in event_progressions]
 
                 state, score, done = env.step(cmd)
-                actions.append(state._last_action)
+                if state._last_action is not None:
+                    actions.append(state._last_action)
 
                 for was_triggered, ep in zip(events_triggered, event_progressions):
                     if not was_triggered and ep.triggered:
